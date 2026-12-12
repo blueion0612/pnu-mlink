@@ -1,6 +1,8 @@
 # 서비스에는 요일별 대표 시각만 배포한다. 차량별 원문은 evidence에서 따로 대조한다.
 commute <- jsonlite::read_json("config/commute.json")
-priorities <- c("빠른 도착 우선","저렴한 교통편 우선","환승 없는 교통편 우선")
+shuttle_priority <- "셔틀버스 우선"
+fare_priority <- "저렴한 교통편 우선"
+priorities <- c("빠른 도착 우선",shuttle_priority,fare_priority)
 won <- function(v) ifelse(is.finite(v),paste0(trimws(format(v,big.mark=",",scientific=FALSE)),"원"),"총액 미확인")
 shuttles <- read_table("data/shuttle_schedule.csv")
 stopifnot(all(shuttles$direction %in% c("등교","하교")),all(shuttles$days %in% c("월~목","금")),
@@ -58,10 +60,11 @@ integrate_trips <- function(p,priority,now=NULL,city_fare=commute$city_card) {
     r <- rbind(r,d)
   }
   clock <- if(p$basis=="출발") as.numeric(r$arrival) else -as.numeric(r$departure)
-  cost <- priority==priorities[2]
-  by_fare <- cost && length(unique(r$option_id[is.finite(r$total_fare)]))>=2L
-  preference <- if(by_fare) ifelse(is.finite(r$total_fare),r$total_fare,Inf) else
-    if(priority==priorities[3]) r$transfers else rep(0,nrow(r))
+  # 시간과 환승 조건을 통과한 후보에만 선호도를 적용한다. 같은 열차의 버스 조합은 한 편으로 센다.
+  known <- length(unique(r$option_id[is.finite(r$total_fare)]))
+  by_fare <- priority==fare_priority && known>0L
+  preference <- if(priority==shuttle_priority) as.integer(r$kind!="shuttle") else
+    if(by_fare) ifelse(is.finite(r$total_fare),r$total_fare,Inf) else rep(0,nrow(r))
   idx <- order(preference,clock,r$duration_min,ifelse(is.na(r$wait_min),0,r$wait_min),
                r$option_id,r$bus_id,method="radix")
   p$candidates <- r[idx,,drop=FALSE]
@@ -72,7 +75,8 @@ integrate_trips <- function(p,priority,now=NULL,city_fare=commute$city_card) {
   p$priority <- priority
   p$by_fare <- by_fare
   p$has_missing <- anyNA(choices$total_fare)
-  p$hint <- if(by_fare) "확인된 총액 최저" else if(priority==priorities[3] && direct_trip(p$recommended)) "환승 없는 일정" else
+  p$hint <- if(by_fare && known>1L) "확인된 총액 최저" else if(by_fare) "총액 확인" else
+    if(priority==shuttle_priority && direct_trip(p$recommended)) shuttle_priority else
     if(p$basis=="도착") "가장 늦게 출발" else "가장 빠른 도착"
   p$note <- if(!nrow(p$following)) "다른 일정 없음" else
     if(by_fare && is.na(p$following$total_fare)) "총액 미확인" else
