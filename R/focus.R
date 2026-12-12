@@ -97,7 +97,7 @@ focus_button <- function(payload, label = "집중 모드로 보기") {
     label)
 }
 
-# 화면 맨 위에 한 번 넣는 자리. hide 에 적은 요소는 집중 모드에서 숨긴다(소식 칸은 남김).
+# 화면 맨 위에 한 번 넣는 자리. hide 에 적은 요소는 집중 모드에서 숨긴다.
 focus_root <- function(hide = c(".formpanel", "#results", ".guide", ".compare", "#schedule", ".headline"),
                        asset_dir = NULL) {
   dep <- if (!is.null(asset_dir)) {

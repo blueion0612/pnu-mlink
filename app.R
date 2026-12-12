@@ -14,7 +14,7 @@ ui <- function(request) {
     div(class="top", div(class="wrap mast",div(class="logo",HTML(mark),"PNU M:LINK"),
       div(class="tagline","부산과 밀양을 잇다."),div(id="clock",date_stamp(Sys.time())))),
     tags$main(class="wrap",
-      # 집중 모드(Claude 4c1461): 일정 하나만 위에 고정하고 아래 영역은 숨긴다. 소식(campus)과 꼬리말은 남긴다.
+      # 집중 모드(Claude 4c1461): 일정 하나만 위에 고정하고 나머지 일정과 입력 영역을 숨긴다.
       focus_root(hide=c(".headline",".layout","#schedule")),
       div(class="headline",
       div(tags$h1("밀양캠퍼스 통학 플래너"),uiOutput("daytag",inline=TRUE)),
@@ -41,7 +41,6 @@ ui <- function(request) {
           div(id="results",`aria-live`="polite",uiOutput("itineraries")))),
       div(id="schedule",class="panel schedule",div(class="rowtitle",h2("전체 시간표"),textOutput("timetable_note",inline=TRUE)),
           segment("table","교통편 선택",setNames(c("버스","기차","셔틀"),c("시내버스","기차","셔틀버스"))),uiOutput("upcoming"),uiOutput("timetable")),
-      uiOutput("campus"),
       tags$footer(
         div(class="service-limits",
           div("빠른 도착은 표시된 지점 기준이며 각 지점까지의 이동 시간과 비용은 제외합니다."),
@@ -113,7 +112,7 @@ server <- function(input,output,session) {
     msg <- c(if(mode=="test") "시험 모드 · 가상 열차를 사용합니다. 실제 탑승에 이용하지 마세요.",
              if(day()<today()) "지난 날짜의 시간표입니다.",
              if(mode=="service" && rail()$status!="ok") rail()$stamp,
-             if(p$priority==priorities[2] && !p$by_fare) "총액을 비교할 수 있는 일정이 두 개 미만이어서 시간순으로 추천합니다." else
+             if(p$priority==fare_priority && !p$by_fare && nrow(p$choices)>0L) "총액이 확인된 일정이 없어 시간순으로 추천합니다." else
              if(p$by_fare && p$has_missing) "총액 미확인 일정은 요금 비교에서 제외하고 확인된 일정 뒤에 둡니다.")
     tagList(if(length(msg))div(class="alert",paste(msg,collapse=" ")),
       div(class="compare-note",strong("승하차 장소가 달라요.")," ",comparison_notice(),
@@ -149,13 +148,6 @@ server <- function(input,output,session) {
     if(input$table=="버스") {
       if(!cal()$conflict) bus_table(buses(),input$dir)
     } else if(input$table=="셔틀")shuttle_table(shuttle()) else train_table(rail()$trains,day())
-  })
-  # 캠퍼스 소식(Claude 4c1461): 첫 화면을 보낸 뒤 가져온다. 학교 서버가 느려도 일정 계산이 늦어지지 않는다.
-  feed_ready <- reactiveVal(FALSE)
-  session$onFlushed(function() feed_ready(TRUE), once=TRUE)
-  output$campus <- renderUI({
-    req(feed_ready())
-    feed_ui(feed_fetch_all(cache_dir=file.path(tempdir(),"mlink-feed")))
   })
   output$origin <- renderUI(div(tags$a(href=cfg$bus_url,target="_blank","밀양시 버스 시간표")," 확인 ",cfg$checked,
           " · ",tags$a(href=commute$notice,target="_blank","부산대 셔틀 공지")," · ",

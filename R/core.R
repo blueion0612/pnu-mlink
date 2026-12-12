@@ -1,7 +1,7 @@
 # 모든 화면과 보고서가 공유하는 데이터·달력 처리
 Sys.setenv(TZ = "Asia/Seoul")
 tz <- "Asia/Seoul"
-for (mod in c("train_api","bus_input","transfer_optimizer","gemini_guide","focus","feed"))
+for (mod in c("train_api","bus_input","transfer_optimizer","gemini_guide","focus"))
   source(file.path("R", paste0(mod,".R")), local=TRUE, encoding="UTF-8")
 read_table <- function(file) read.csv(file, fileEncoding="UTF-8-BOM", na.strings="", stringsAsFactors=FALSE)
 cfg <- jsonlite::read_json("config/settings.json")
@@ -163,7 +163,7 @@ legs <- function(p,x=p$recommended) {
   inc <- p$direction=="등교"
   endpoint <- if(inc)t$dep_station_name else t$arr_station_name
   list(x=x,b=b,t=t,inc=inc,station=paste0(sub("역$","",trimws(endpoint)),"역"),ref=if(inc)b$arr else x$transfer_ref,
-       label=bus_name(b),fare=if(is.na(t$fare_adult)) "운임 미제공" else paste0(format(t$fare_adult,big.mark=",",scientific=FALSE),"원"),
+       label=bus_name(b),fare=if(!is.finite(t$fare_adult) || t$fare_adult<=0) "운임 미제공" else paste0(format(t$fare_adult,big.mark=",",scientific=FALSE),"원"),
        left=mins(p$target,x$arrival),train=paste(t$train_grade,t$train_no))
 }
 facts_for <- function(p,x=p$recommended,other=NULL) {

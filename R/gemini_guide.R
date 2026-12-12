@@ -60,8 +60,9 @@ integrated_choices <- function(f) {
     c("희망 시각부터 출발할 수 있는 일정 중 가장 먼저 도착합니다.","출발 조건에 맞는 일정 중 도착이 가장 빠릅니다.")
   opt$ranking <- if(f$reason=="확인된 총액 최저")
     c(paste0("확인된 총액 중 가장 낮은 금액은 ",x$fare,"입니다."),paste0("총액은 ",x$fare,"으로 확인된 일정 중 가장 저렴합니다.")) else
-    if(f$priority=="저렴한 교통편 우선") paste("총액을 비교할 일정이 부족합니다.",timing) else
-    if(f$reason=="환승 없는 일정") c("환승 없는 일정을 우선했습니다.","갈아탈 필요가 없어 먼저 추천합니다.") else timing
+    if(f$reason=="총액 확인") paste0("총액이 확인된 일정은 이 편으로, ",x$fare,"입니다.") else
+    if(f$priority=="저렴한 교통편 우선") paste("총액이 확인된 일정이 없습니다.",timing) else
+    if(f$reason=="셔틀버스 우선") c("희망 시각에 맞는 셔틀버스를 우선했습니다.","시간 조건을 충족하는 학교 셔틀을 먼저 추천합니다.") else timing
   if(x$kind=="shuttle") {
     opt$detail <- c(sprintf("환승 없이 약 %s분 걸리며 편도 %s입니다.",x$duration,x$fare),
                     sprintf("약 %s분 걸리는 직행편으로 요금은 %s입니다.",x$duration,x$fare))
