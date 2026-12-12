@@ -28,7 +28,6 @@
 .fx-stops.two-rows { height: 62px; }
 .fx-stop.low { top: 30px; }
 .fx-detail { font-size: 13px; color: #33465f; margin-top: 2px; }
-.fx-note { font-size: 11px; color: #7a8aa0; margin-top: 2px; }
 .fx-demo { font-size: 11px; color: #b45309; font-weight: 700; margin-top: 2px; }
 .fx-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .fx-marker { transition: left .9s linear; } }

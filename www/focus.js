@@ -141,7 +141,6 @@
     if (lowered) row.classList.add('two-rows');
     bar.appendChild(row);
     bar.appendChild(el('div', 'fx-detail'));
-    bar.appendChild(el('div', 'fx-note', (p.note || '시간표 기준') + ' · 실제 위치가 아닙니다'));
     if (override) bar.appendChild(el('div', 'fx-demo', '데모 시각으로 표시 중'));
     var live = el('div', 'fx-live');
     live.setAttribute('aria-live', 'polite');

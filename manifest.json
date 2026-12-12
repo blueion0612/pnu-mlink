@@ -949,7 +949,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "f17a8769f39e1eee73eada537a24731b"
+      "checksum": "53f26bc45057b02f5dc392c6530ba780"
     },
     "config/bus_periods.csv": {
       "checksum": "cdde0ec4ae736050c800a44af34e01d9"
@@ -979,7 +979,7 @@
       "checksum": "96e9805fbce5d760273b127fab3b6ce2"
     },
     "R/core.R": {
-      "checksum": "1e976173a3eb86f7c73e9e1c808de86e"
+      "checksum": "b638d3609e9c7fe7d253f7a6893b1055"
     },
     "R/feed.R": {
       "checksum": "3b167ed65cc421f2b3dd66231a56984e"
@@ -991,7 +991,7 @@
       "checksum": "ba4d8636c7c7fc0e4896c41ce0d1b20a"
     },
     "R/shuttle.R": {
-      "checksum": "de995528de91a8c833162ff41d9ac871"
+      "checksum": "2750a107ebd10b723dc7fcf0ff651a0b"
     },
     "R/train_api.R": {
       "checksum": "927bf562f44283137fbc2911638da30a"
@@ -1000,22 +1000,22 @@
       "checksum": "6767e50aa0be1ffbd4b58e0553d3521d"
     },
     "R/view.R": {
-      "checksum": "23e9540be51e3f3b9c34814d7e2ecdec"
+      "checksum": "f5314f0fd01de6372dbca3f4b0536ec4"
     },
     "www/app.js": {
       "checksum": "4245b15939cb76df98f68bbf321609a5"
     },
     "www/focus.css": {
-      "checksum": "bcc7a13793ae7d5084fad2a7d267fb0e"
+      "checksum": "2f16bd810c8ebd55c8d8d0c56b23952e"
     },
     "www/focus.js": {
-      "checksum": "088273c9d8ab51833a6482c12b681507"
+      "checksum": "2a8d0094fc2ed8d31171c6e2385537f4"
     },
     "www/landscape.svg": {
       "checksum": "961787d34af7f0cdea65bcd4e8b2ed1a"
     },
     "www/style.css": {
-      "checksum": "0dabcd13faf722f92d6fa2f4e9915d49"
+      "checksum": "bb4db3b5a40227ed0fbf89b39fbd79d1"
     }
   },
   "users": null
