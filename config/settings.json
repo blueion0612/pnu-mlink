@@ -1,0 +1,10 @@
+{
+  "checked": "2026-12-12",
+  "cache_hours": 6,
+  "gemini_model": "gemini-3.5-flash-lite",
+  "direct_routes": ["부산대1","부산대2","부산대3","칠성","아리랑24"],
+  "vacation_months": [1,2,7,8],
+  "calendar_ends": "2027-12-31",
+  "bus_url":"https://www.miryang.go.kr/data/pdf/bus/2.pdf",
+  "station_url":"https://www.miryang.go.kr/web/index.do?mnNo=50301010000"
+}
