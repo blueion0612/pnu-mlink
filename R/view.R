@@ -8,6 +8,8 @@ ico <- function(name){
   HTML(paste0('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">',paths[[name]],'</svg>'))
 }
 segment <- function(id,label,choices,selected=unname(choices[1])) radioButtons(id,label,choices,selected,inline=TRUE)
+# 집중 모드 버튼(Claude 4c1461). 만들 수 없는 일정이면 버튼만 빼고 카드는 그대로 둔다.
+focus_for <- function(p,x) if(p$mode=="service") tryCatch(focus_button(focus_payload_for_card(p,x)),error=function(e) NULL)
 reservation <- function() tags$a(href=commute$booking,target="_blank",rel="noopener noreferrer","셔틀버스 예약 바로가기 ↗")
 shuttle_info <- function(s,dir){
   tagList(div(class="up",strong(paste(shuttle_stops(dir),collapse=" → ")),reservation()),
@@ -42,6 +44,7 @@ shuttle_card <- function(p,x,first,clock){
       div(class="stops",div(span("승차"),strong(a$stops[1])),div(span("하차"),strong(a$stops[2])))),
     div(class="fine",if(p$basis=="출발") paste0("희망 시각부터 ",mins(x$departure,p$target),"분 대기 · "),
         "잔여석은 예약 사이트에서 확인하세요."),
+    focus_for(p,x),
     div(class="actions",reservation()))
 }
 card <- function(p,x,first,clock=Sys.time()){
@@ -73,6 +76,7 @@ card <- function(p,x,first,clock=Sys.time()){
     div(class="fareline",strong(if(is.finite(x$total_fare))paste("합계",won(x$total_fare)) else "총액 미확인"),
       span(class="soft",paste0("환승 1회 · 시내버스 성인 카드 ",if(is.finite(p$city_fare))won(p$city_fare) else "미확인"))),
     div(class="fine", if(a$inc) "캠퍼스 정류장 기준 · 강의실 이동시간 별도" else "버스 시각은 밀양역발 기준 · 실제 역 도착 시각 미제공"),
+    focus_for(p,x),
     if(p$mode=="service")div(class="actions",
       tags$button(type="button",class="copy",`data-copy`=copy,ico("copy"),"열차 정보 복사"),
       tags$a(href="https://www.korail.com/",target="_blank",rel="noopener","코레일 예매 바로가기 ↗")))

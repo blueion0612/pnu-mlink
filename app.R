@@ -9,10 +9,14 @@ ui <- function(request) {
   start <- rounded_now()
   tagList(
     tags$head(tags$title("PNU M:LINK · 부산과 밀양을 잇다."),tags$meta(name="viewport",content="width=device-width, initial-scale=1"),
-              tags$link(rel="stylesheet",href="style.css"),tags$script(src="app.js",defer=NA)),
+              tags$link(rel="stylesheet",href="style.css"),tags$script(src="app.js",defer=NA),
+              tags$link(rel="stylesheet",href="focus.css"),tags$script(src="focus.js",defer=NA)),
     div(class="top", div(class="wrap mast",div(class="logo",HTML(mark),"PNU M:LINK"),
       div(class="tagline","부산과 밀양을 잇다."),div(id="clock",date_stamp(Sys.time())))),
-    tags$main(class="wrap", div(class="headline",
+    tags$main(class="wrap",
+      # 집중 모드(Claude 4c1461): 일정 하나만 위에 고정하고 아래 영역은 숨긴다. 소식(campus)과 꼬리말은 남긴다.
+      focus_root(hide=c(".headline",".layout","#schedule")),
+      div(class="headline",
       div(tags$h1("밀양캠퍼스 통학 플래너"),uiOutput("daytag",inline=TRUE)),
       tags$img(src="landscape.svg",alt="",class="panorama")),
       div(class="layout",
@@ -39,6 +43,7 @@ ui <- function(request) {
           div(class="panel compare",div(class="rowtitle",h2("부산역과 구포역"),actionButton("both","두 역 비교")),uiOutput("comparison")))),
       div(id="schedule",class="panel schedule",div(class="rowtitle",h2("전체 시간표"),textOutput("timetable_note",inline=TRUE)),
           segment("table","교통편 선택",setNames(c("버스","기차","셔틀"),c("시내버스","기차","셔틀버스"))),uiOutput("upcoming"),uiOutput("timetable")),
+      uiOutput("campus"),
       tags$footer(uiOutput("origin"),"부산대학교 밀양캠퍼스 학생 프로젝트 · 대학 공식 서비스가 아닙니다.")))
 }
 server <- function(input,output,session) {
@@ -175,6 +180,13 @@ server <- function(input,output,session) {
     if(input$table=="버스") {
       if(!cal()$conflict) bus_table(buses(),input$dir)
     } else if(input$table=="셔틀")shuttle_table(shuttle_day(day(),input$dir)) else train_table(rail()$trains,day())
+  })
+  # 캠퍼스 소식(Claude 4c1461): 첫 화면을 보낸 뒤 가져온다. 학교 서버가 느려도 일정 계산이 늦어지지 않는다.
+  feed_ready <- reactiveVal(FALSE)
+  session$onFlushed(function() feed_ready(TRUE), once=TRUE)
+  output$campus <- renderUI({
+    req(feed_ready())
+    feed_ui(feed_fetch_all(cache_dir=file.path(tempdir(),"mlink-feed")))
   })
   output$origin <- renderUI(div(tags$a(href=cfg$bus_url,target="_blank","밀양시 버스 시간표")," 확인 ",cfg$checked,
           " · ",tags$a(href=commute$notice,target="_blank","부산대 셔틀 공지")," · ",
