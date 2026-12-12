@@ -35,7 +35,10 @@
 
 .focus-start { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #1558e8; background: #1558e8; color: #fff; font-weight: 700; cursor: pointer; }
 .focus-start:hover { background: #0f47c4; }
-.trip .focus-start { width: 100%; margin-top: 10px; }
+/* 카드 안에서는 예매 버튼보다 눈에 덜 띄게: 흰 바탕 테두리 버튼, 예매 버튼 아래 */
+.trip .focus-start { width: 100%; margin-top: 8px; background: #fff; color: #1558e8; border-color: #d3dfed; font-size: 14px; }
+.trip .focus-start:hover { background: #edf4ff; }
+@media (max-width: 570px) { .trip .focus-start { font-size: 13px; } }
 
 .campus-feed { background: #fff; border: 1px solid #e3ebf5; border-radius: 16px; padding: 16px; margin: 14px 0; }
 .campus-feed h2 { font-size: 18px; margin: 0 0 6px; color: #13294b; }

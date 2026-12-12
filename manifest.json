@@ -949,7 +949,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "174af29b994f840b7199dee48052dd73"
+      "checksum": "3b400201aaf8288674fae57509a0ac5d"
     },
     "config/bus_periods.csv": {
       "checksum": "cdde0ec4ae736050c800a44af34e01d9"
@@ -1000,13 +1000,13 @@
       "checksum": "6767e50aa0be1ffbd4b58e0553d3521d"
     },
     "R/view.R": {
-      "checksum": "1b2b91f69bd9cfd9ff2f77c7a20de16e"
+      "checksum": "23e9540be51e3f3b9c34814d7e2ecdec"
     },
     "www/app.js": {
       "checksum": "4245b15939cb76df98f68bbf321609a5"
     },
     "www/focus.css": {
-      "checksum": "ca159e309a1c3082e41bece4721da172"
+      "checksum": "bcc7a13793ae7d5084fad2a7d267fb0e"
     },
     "www/focus.js": {
       "checksum": "088273c9d8ab51833a6482c12b681507"
@@ -1015,7 +1015,7 @@
       "checksum": "961787d34af7f0cdea65bcd4e8b2ed1a"
     },
     "www/style.css": {
-      "checksum": "6c839b3b989ccd753dfc02d11aac779d"
+      "checksum": "0dabcd13faf722f92d6fa2f4e9915d49"
     }
   },
   "users": null

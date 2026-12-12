@@ -138,7 +138,7 @@ server <- function(input,output,session) {
     left <- if(day()<today())"지난 운행일" else if(day()>today()) paste("선택 날짜",nrow(b),"편") else if(!any(valid))"막차 출발 시각이 지났습니다." else {
       n <- which(valid)[1]; paste("다음 버스",hm(b$dep[n]),"·",bus_name(b[n,]),"·",ceiling(mins(b$dep[n],now())),"분 후")
     }
-    div(class="up",strong(left),span(paste("첫차",hm(b$dep[1]),"· 막차",hm(tail(b$dep,1)),"· 게시 시간표 기준")))
+    div(class="up",strong(left),span(paste("첫차",hm(b$dep[1]),"· 막차",hm(tail(b$dep,1)))))
   })
   output$timetable <- renderUI({
     if(input$table=="버스") {
