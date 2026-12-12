@@ -55,6 +55,13 @@ integrated_choices <- function(f) {
   reason <- sprintf("%s %s 기준으로",f$target,f$basis)
   first <- describe(x)
   opt <- list(route=c(paste(reason,first),paste0("희망 ",f$basis," 시각은 ",f$target,"입니다. ",first)))
+  timing <- if(f$basis=="도착")
+    c("마감 안에 도착하는 일정 중 가장 늦게 출발합니다.","희망 도착 시각을 지키면서 가장 늦게 떠날 수 있습니다.") else
+    c("희망 시각부터 출발할 수 있는 일정 중 가장 먼저 도착합니다.","출발 조건에 맞는 일정 중 도착이 가장 빠릅니다.")
+  opt$ranking <- if(f$reason=="확인된 총액 최저")
+    c(paste0("확인된 총액 중 가장 낮은 금액은 ",x$fare,"입니다."),paste0("총액은 ",x$fare,"으로 확인된 일정 중 가장 저렴합니다.")) else
+    if(f$priority=="저렴한 교통편 우선") paste("총액을 비교할 일정이 부족합니다.",timing) else
+    if(f$reason=="환승 없는 일정") c("환승 없는 일정을 우선했습니다.","갈아탈 필요가 없어 먼저 추천합니다.") else timing
   if(x$kind=="shuttle") {
     opt$detail <- c(sprintf("환승 없이 약 %s분 걸리며 편도 %s입니다.",x$duration,x$fare),
                     sprintf("약 %s분 걸리는 직행편으로 요금은 %s입니다.",x$duration,x$fare))
@@ -68,9 +75,16 @@ integrated_choices <- function(f) {
     second <- describe(f$following)
     opt$alternative <- c(paste("다음 순위도 확인하세요.",second),paste("다음 통학 일정입니다.",second))
   }
-  if(f$shuttle && f$rail) {
+  same <- !is.null(f$following) && identical(x$kind,f$following$kind)
+  if(same && x$kind=="shuttle") {
+    opt$tradeoff <- c("두 일정 모두 학교 셔틀로 갈아탈 필요가 없습니다.",
+                      "추천한 두 편 모두 캠퍼스 사이를 직행합니다.")
+  } else if(same && f$shuttle) {
+    opt$tradeoff <- c("셔틀도 운행하지만 상위 두 일정은 모두 밀양역에서 환승합니다.",
+                      "직행 셔틀보다 두 환승편이 선택한 기준에 더 잘 맞습니다.")
+  } else if(f$shuttle && f$rail) {
     opt$tradeoff <- c(sprintf("셔틀은 환승이 없고 기차는 %s을 이용할 수 있습니다. 각 승하차 장소까지의 이동을 따로 고려하세요.",f$station),
-      sprintf("부산캠퍼스 셔틀은 직행이고 %s 이용 시 밀양역에서 갈아탑니다. 두 편의 승하차 장소가 다릅니다.",f$station))
+      sprintf("셔틀은 부산캠퍼스를 오가는 직행입니다. %s을 이용하는 경로는 밀양역에서 갈아탑니다.",f$station))
   } else if(f$rail) opt$tradeoff <- c("이 조건에는 셔틀이 없어 밀양역 환승이 필요합니다.","조건에 맞는 셔틀이 없습니다. 밀양역 환승 시간을 확인하세요.")
   if(f$shuttle) opt$seat <- c("셔틀 잔여석은 예약 사이트에서 확인하세요.","셔틀을 타기 전 예약 사이트에서 좌석을 확인하세요.")
   if(isTRUE(f$last_rail)) opt$last <- c("이 조건에 맞는 더 늦은 열차는 없습니다.","조회한 열차 중 조건에 맞는 마지막 편입니다.")
