@@ -949,7 +949,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "4d6e162e87de24a0787fe29f521cecef"
+      "checksum": "fd94bdfec1fc7ad88529fc2f9db8f92d"
     },
     "config/bus_periods.csv": {
       "checksum": "cdde0ec4ae736050c800a44af34e01d9"
@@ -979,7 +979,13 @@
       "checksum": "96e9805fbce5d760273b127fab3b6ce2"
     },
     "R/core.R": {
-      "checksum": "0d58ffc66752d033bda4cf132059f5f9"
+      "checksum": "7c73eab71b596399cf38fa60d8cef6d6"
+    },
+    "R/feed.R": {
+      "checksum": "3b167ed65cc421f2b3dd66231a56984e"
+    },
+    "R/focus.R": {
+      "checksum": "83d7ff42cce79409bd4c3e715b6f7ce6"
     },
     "R/gemini_guide.R": {
       "checksum": "ba4d8636c7c7fc0e4896c41ce0d1b20a"
@@ -994,10 +1000,16 @@
       "checksum": "64f919422b8aebb92e14e16a51d10eff"
     },
     "R/view.R": {
-      "checksum": "49c4910f868478da0d197df5f68fd014"
+      "checksum": "47d73178969b9b131460d6efaede1838"
     },
     "www/app.js": {
       "checksum": "4245b15939cb76df98f68bbf321609a5"
+    },
+    "www/focus.css": {
+      "checksum": "ca159e309a1c3082e41bece4721da172"
+    },
+    "www/focus.js": {
+      "checksum": "088273c9d8ab51833a6482c12b681507"
     },
     "www/landscape.svg": {
       "checksum": "961787d34af7f0cdea65bcd4e8b2ed1a"
