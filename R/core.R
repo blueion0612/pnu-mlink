@@ -12,6 +12,7 @@ terms <- read_table("data/academic_calendar.csv")
 periods <- read_table("config/bus_periods.csv")
 types <- c("학기 중 평일","토·일·공휴일","방학")
 stations <- c("부산역","구포역")
+station_choices <- c("전체",stations)
 hm <- function(x) format(x,"%H:%M",tz=tz)
 local_date <- function(x=Sys.time()) as.Date(x,tz=tz)
 today <- function() local_date()
@@ -118,6 +119,26 @@ get_trains <- function(day,direction,station,mode="service",force=FALSE) {
     list(trains=tr,status=res$status,stamp=msg)
   },error=function(e) unavailable("열차 자료 검증 실패 · 다시 시도하세요."))
 }
+# 역별 조회 결과를 먼저 합쳐야 셔틀 후보와 요금 비교 기준이 한 번만 적용된다.
+station_trains <- function(day,direction,station,mode="service",fetch=get_trains) {
+  stopifnot(length(station)==1L,station %in% station_choices)
+  if(station!="전체") return(fetch(day,direction,station,mode))
+  parts <- lapply(stations,function(st) {
+    one <- fetch(day,direction,st,mode)
+    # 하교 시 같은 열차 번호도 목적지에 따라 시각과 요금이 다르다.
+    if(nrow(one$trains)) one$trains$id <- paste(st,one$trains$id,sep="/")
+    one
+  })
+  tt <- do.call(rbind,lapply(parts,`[[`,"trains"))
+  tt <- tt[order(tt$dep,tt$arr,tt$id),,drop=FALSE]
+  statuses <- vapply(parts,`[[`,"","status")
+  messages <- vapply(parts,`[[`,"","stamp")
+  status <- if(all(statuses=="test")) "test" else if(all(statuses=="ok")) "ok" else
+    if(nrow(tt)) "partial" else "error"
+  stamp <- if(length(unique(messages))==1L) paste("부산역·구포역",messages[1]) else
+    paste(paste(stations,messages),collapse="  /  ")
+  list(trains=tt,status=status,stamp=stamp)
+}
 source("R/shuttle.R",local=TRUE,encoding="UTF-8")
 search_plan <- function(buses,rail,day,direction,station,basis,time,walk,buffer,mode="service",now=NULL,
                         priority=priorities[1],city_fare=commute$city_card) {
@@ -140,7 +161,8 @@ legs <- function(p,x=p$recommended) {
   b <- p$bus[match(x$bus_id,p$bus$id),]
   t <- p$rail$trains[match(x$train_id,p$rail$trains$id),]
   inc <- p$direction=="등교"
-  list(x=x,b=b,t=t,inc=inc,ref=if(inc)b$arr else x$transfer_ref,
+  endpoint <- if(inc)t$dep_station_name else t$arr_station_name
+  list(x=x,b=b,t=t,inc=inc,station=paste0(sub("역$","",trimws(endpoint)),"역"),ref=if(inc)b$arr else x$transfer_ref,
        label=bus_name(b),fare=if(is.na(t$fare_adult)) "운임 미제공" else paste0(format(t$fare_adult,big.mark=",",scientific=FALSE),"원"),
        left=mins(p$target,x$arrival),train=paste(t$train_grade,t$train_no))
 }
@@ -149,7 +171,7 @@ facts_for <- function(p,x=p$recommended,other=NULL) {
   describe <- function(plan,z) {
     a <- legs(plan,z)
     if(is.null(a)) return(NULL)
-    stops <- if(direct_trip(z)) a$stops else if(a$inc) c(plan$station,"밀양캠퍼스 정류장") else c("밀양캠퍼스 정류장",plan$station)
+    stops <- if(direct_trip(z)) a$stops else if(a$inc) c(a$station,"밀양캠퍼스 정류장") else c("밀양캠퍼스 정류장",a$station)
     base <- list(kind=z$kind,dep=when(z$departure,plan$day),arr=when(z$arrival,plan$day),
       from=stops[1],to=stops[2],fare=won(z$total_fare),changes=z$transfers,duration=z$duration_min)
     if(direct_trip(z))return(base)

@@ -80,5 +80,5 @@ integrate_trips <- function(p,priority,now=NULL,city_fare=commute$city_card) {
   p
 }
 best_rail <- function(p) head(p$choices[p$choices$kind=="rail",,drop=FALSE],1L)
-comparison_notice <- function(station) paste0("셔틀은 ",commute$busan,", 기차는 ",station,
+comparison_notice <- function(station) paste0("셔틀은 ",commute$busan,", 기차는 ",if(station=="전체")"부산역 또는 구포역" else station,
   "을 이용합니다. 빠른 도착은 표시된 지점 기준이며 각 지점까지의 이동 시간과 비용은 제외합니다.")
