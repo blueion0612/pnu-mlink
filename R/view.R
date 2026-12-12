@@ -1,0 +1,61 @@
+mark <- '<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#1558e8"/><path d="M9 28V12l11 12 11-12v16" stroke="white" stroke-width="4" fill="none" stroke-linejoin="round"/><circle cx="9" cy="28" r="3.6" fill="#77f7da"/><circle cx="31" cy="28" r="3.6" fill="#77f7da"/></svg>'
+ico <- function(name){
+  paths <- c(train='<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M8 21l3-3m5 3-3-3M9 14h.5m5 0h.5M12 4v7"/>',
+      bus='<rect x="4" y="4" width="16" height="15" rx="3"/><path d="M4 12h16M8 15h.5m7 0h.5M7 19v2m10-2v2M2 9v3m20-3v3M5 7h14"/>',
+      spark='<path d="M10 4q0 8 8 8-8 0-8 9 0-9-8-9 8 0 8-8zM19 2v6M16 5h6"/>',
+      clock='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+      copy='<rect x="8" y="9" width="12" height="12" rx="2"/><path d="M5 16H3V3h12v3"/>')
+  HTML(paste0('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">',paths[[name]],'</svg>'))
+}
+segment <- function(id,label,choices,selected=unname(choices[1])) radioButtons(id,label,choices,selected,inline=TRUE)
+card <- function(p,x,first){
+  a <- legs(p,x); b <- a$b; t <- a$t
+  tm <- function(z) when(z,p$day)
+  dep <- if(a$inc) p$station else "밀양캠퍼스"
+  end <- if(a$inc) "밀양캠퍼스" else p$station
+  train <- div(class="leg blue",span(class="disc",ico("train")),
+    div(strong(a$train),span(class="sub",paste(if(a$inc) p$station else "밀양역","→",if(a$inc) "밀양역" else p$station," · ",a$fare))),
+    div(class="legtime",strong(paste(tm(t$dep),"–",tm(t$arr))),span(class="sub",paste0(mins(t$arr,t$dep),"분"))))
+  road <- value_or(b$road_type,"")
+  bus <- div(class="leg teal",span(class="disc",ico("bus")),
+    div(strong(paste(if(a$inc) "학교행" else "밀양역행",a$label)),
+        span(class="sub",paste(c(if(a$inc) "종점 표기" else "기점·연계 표기",if(nzchar(road)) road),collapse=" · "))),
+    div(class="legtime",strong(paste(tm(b$dep),"–",tm(a$ref))),
+      span(class="sub",paste0(if(a$inc) "" else "밀양역발 기준 ",mins(a$ref,b$dep),"분"))))
+  transfer <- div(class="junction",span(class="dot"),
+      div(strong(paste0("밀양역 ",if(a$inc)"도착 " else "출발 기준 ",tm(x$transfer_ref)," · 환승 ",x$wait_min,"분")),
+        span(class="sub",paste0("이동 ",p$walk,"분 + 여유 ",p$buffer,"분 · ",tm(x$earliest),"부터 탑승 가능"))),
+      span(class=if(x$spare_min>=5)"spare" else "spare tight",paste0("추가 ",x$spare_min,"분")))
+  copy <- paste(local_date(t$dep),a$train,if(a$inc) p$station else "밀양역",tm(t$dep),"→",if(a$inc) "밀양역" else p$station,tm(t$arr))
+  div(class=paste("panel trip",if(first)"primary" else "secondary"),
+    div(class="ticketTitle",h2(if(first)"추천 통학 일정" else "다음 통학 일정"),
+      span(class="hint",if(first) if(p$basis=="도착")"가장 늦게 출발" else "가장 빠른 도착" else p$note)),
+    div(class="summary",div(strong(tm(x$departure)),span(dep)),span(class="connector",paste0("총 ",x$duration_min,"분"),tags$i()),div(strong(tm(x$arrival)),span(end)),
+      if(p$basis=="도착") span(class="ahead",paste0("희망 도착까지 ",a$left,"분"))),
+    div(class="route",if(a$inc)train else bus,transfer,if(a$inc)bus else train),
+    div(class="fine", if(a$inc) "캠퍼스 정류장 기준 · 강의실 이동시간 별도" else "버스 시각은 밀양역발 기준 · 실제 역 도착 시각 미제공"),
+    if(p$mode=="service")div(class="actions",
+      tags$button(type="button",class="copy",`data-copy`=copy,ico("copy"),"열차 정보 복사"),
+      tags$a(href="https://www.korail.com/",target="_blank",rel="noopener","코레일 예매 바로가기 ↗")))
+}
+grid_table <- function(dat) {
+  if(!nrow(dat))return(tags$p("표시할 운행편이 없습니다."))
+  div(class="scroller",tags$table(tags$thead(tags$tr(lapply(names(dat),tags$th))),
+    tags$tbody(lapply(seq_len(nrow(dat)),function(i)tags$tr(lapply(dat,function(col)tags$td(if(is.na(col[i])) "—" else as.character(col[i]))))))))
+}
+bus_table <- function(b,dir){
+  if(!nrow(b))return("표시할 버스 없음")
+  inc <- dir=="등교"
+  d <- data.frame(연번=b$serial,출발=hm(b$dep),시각=if(inc) hm(b$arr) else hm(b$station_dep),
+    표기=bus_name(b),도로=value_or(b$road_type,""),소요=ifelse(b$verified,paste0(b$travel_minutes,"분"),"—"),구분=b$status,check.names=FALSE)
+  names(d)[3:4] <- if(inc)c("부산대 도착","종점") else c("밀양역발","기점 · 연계")
+  grid_table(d)
+}
+train_table <- function(t,day){
+  if(!nrow(t))return("조회된 열차가 없습니다.")
+  t <- t[local_date(t$dep)==day,,drop=FALSE]
+  if(!nrow(t)) return("선택 날짜에 출발하는 열차가 없습니다.")
+  grid_table(data.frame(열차=paste(t$train_grade,t$train_no),출발역=t$dep_station_name,
+    출발=when(t$dep,day),도착역=t$arr_station_name,도착=when(t$arr,day),
+    소요=paste0(mins(t$arr,t$dep),"분"),운임=ifelse(is.na(t$fare_adult),"—",paste0(format(t$fare_adult,big.mark=","),"원"))))
+}

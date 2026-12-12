@@ -1,0 +1,4 @@
+key,name,city_code,station_id,verified_on,verified_by
+busan,부산,21,NAT014445,2026-12-12,TAGO GetCtyAcctoTrainSttnList cityCode=21 live response
+gupo,구포,21,NAT014281,2026-12-12,TAGO GetCtyAcctoTrainSttnList cityCode=21 live response
+miryang,밀양,38,NAT013841,2026-12-12,TAGO GetCtyAcctoTrainSttnList cityCode=38 live response
