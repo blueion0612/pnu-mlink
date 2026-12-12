@@ -51,10 +51,10 @@ card <- function(p,x,first,clock=Sys.time()){
   if(direct_trip(x))return(shuttle_card(p,x,first,clock))
   a <- legs(p,x); b <- a$b; t <- a$t
   tm <- function(z) when(z,p$day)
-  dep <- if(a$inc) p$station else "밀양캠퍼스"
-  end <- if(a$inc) "밀양캠퍼스" else p$station
+  dep <- if(a$inc) a$station else "밀양캠퍼스"
+  end <- if(a$inc) "밀양캠퍼스" else a$station
   train <- div(class="leg blue",span(class="disc",ico("train")),
-    div(strong(a$train),span(class="sub",paste(if(a$inc) p$station else "밀양역","→",if(a$inc) "밀양역" else p$station," · ",a$fare))),
+    div(strong(a$train),span(class="sub",paste(if(a$inc) a$station else "밀양역","→",if(a$inc) "밀양역" else a$station," · ",a$fare))),
     div(class="legtime",strong(paste(tm(t$dep),"–",tm(t$arr))),span(class="sub",paste0(mins(t$arr,t$dep),"분"))))
   road <- value_or(b$road_type,"")
   bus <- div(class="leg teal",span(class="disc",ico("bus")),
@@ -66,7 +66,7 @@ card <- function(p,x,first,clock=Sys.time()){
       div(strong(paste0("밀양역 ",if(a$inc)"도착 " else "출발 기준 ",tm(x$transfer_ref)," · 환승 ",x$wait_min,"분")),
         span(class="sub",paste0("이동 ",p$walk,"분 + 여유 ",p$buffer,"분 · ",tm(x$earliest),"부터 탑승 가능"))),
       span(class=if(x$spare_min>=5)"spare" else "spare tight",paste0("추가 ",x$spare_min,"분")))
-  copy <- paste(local_date(t$dep),a$train,if(a$inc) p$station else "밀양역",tm(t$dep),"→",if(a$inc) "밀양역" else p$station,tm(t$arr))
+  copy <- paste(local_date(t$dep),a$train,if(a$inc) a$station else "밀양역",tm(t$dep),"→",if(a$inc) "밀양역" else a$station,tm(t$arr))
   div(class=paste("panel trip",if(first)"primary" else "secondary"),
     div(class="ticketTitle",h2(if(first)"추천 통학 일정" else "다음 통학 일정"),
       span(class="hint",if(first)p$hint else p$note)),
@@ -98,7 +98,8 @@ train_table <- function(t,day){
   if(!nrow(t))return("조회된 열차가 없습니다.")
   t <- t[local_date(t$dep)==day,,drop=FALSE]
   if(!nrow(t)) return("선택 날짜에 출발하는 열차가 없습니다.")
-  grid_table(data.frame(열차=paste(t$train_grade,t$train_no),출발역=t$dep_station_name,
-    출발=when(t$dep,day),도착역=t$arr_station_name,도착=when(t$arr,day),
+  station_name <- function(st)paste0(sub("역$","",trimws(st)),"역")
+  grid_table(data.frame(열차=paste(t$train_grade,t$train_no),출발역=station_name(t$dep_station_name),
+    출발=when(t$dep,day),도착역=station_name(t$arr_station_name),도착=when(t$arr,day),
     소요=paste0(mins(t$arr,t$dep),"분"),운임=ifelse(is.na(t$fare_adult),"—",paste0(format(t$fare_adult,big.mark=","),"원"))))
 }

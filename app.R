@@ -22,13 +22,16 @@ ui <- function(request) {
       div(class="layout",
         div(class="panel formpanel",div(class="rowtitle",h2("통학 조건"),actionButton("reset","초기화")),
           segment("dir","이동 방향",c("등교","하교")),
-          segment("station","기차 이용 역",stations),
+          segment("station","기차 이용 역",station_choices),
           tags$label("이용 날짜",`for`="day"),tags$input(type="date",id="day",class="day",value=format(local_date(start))),
           segment("basis","검색 기준",setNames(c("출발","도착"),c("출발시간 기준","도착시간 기준"))),
           div(class="pair",selectInput("time","희망 시각",slots,hm(start),selectize=FALSE),
               selectInput("manual","시내버스 시간표",c("자동",types),selectize=FALSE)),
           selectInput("priority","추천 기준",priorities,selectize=FALSE),
           tags$details(class="adjust",tags$summary(textOutput("setting",inline=TRUE)),
+            div(class="transfer-help",
+              div(strong("플랫폼 이동"),"밀양역에서 기차와 버스 사이를 걷는 시간"),
+              div(strong("추가 여유"),"환승을 놓치지 않도록 더 잡는 시간")),
             div(class="pair",numericInput("walk","플랫폼 이동 (분)",5,0,120,1),
               numericInput("buffer","추가 여유 (분)",5,0,120,1)),
             actionButton("resetwait","기본 5분씩 복원")),
@@ -37,10 +40,7 @@ ui <- function(request) {
              if(Sys.getenv("MLINK_MODE")=="test") "test" else "service"))),
         div(class="right",
           uiOutput("notice"),
-          div(id="results",`aria-live`="polite",uiOutput("itineraries")),
-          div(class="panel guide",div(class="rowtitle",h2(ico("spark"),"AI 통학 가이드"),
-             actionButton("generate","Gemini 안내 생성")),uiOutput("guidetext")),
-          div(class="panel compare",div(class="rowtitle",h2("부산역과 구포역"),actionButton("both","두 역 비교")),uiOutput("comparison")))),
+          div(id="results",`aria-live`="polite",uiOutput("itineraries")))),
       div(id="schedule",class="panel schedule",div(class="rowtitle",h2("전체 시간표"),textOutput("timetable_note",inline=TRUE)),
           segment("table","교통편 선택",setNames(c("버스","기차","셔틀"),c("시내버스","기차","셔틀버스"))),uiOutput("upcoming"),uiOutput("timetable")),
       uiOutput("campus"),
@@ -63,7 +63,7 @@ server <- function(input,output,session) {
     t <- rounded_now()
     session$sendCustomMessage("setDay",format(local_date(t)))
     updateRadioButtons(session,"dir",selected="등교")
-    updateRadioButtons(session,"station",selected="부산역")
+    updateRadioButtons(session,"station",selected="전체")
     updateRadioButtons(session,"basis",selected="출발")
     updateSelectInput(session,"time",selected=hm(t))
     updateSelectInput(session,"manual",selected="자동")
@@ -72,27 +72,37 @@ server <- function(input,output,session) {
   })
   now <- reactive({invalidateLater(30000,session);Sys.time()})
   cal <- reactive(pick_type(day(),req(input$manual)))
-  output$daytag <- renderUI(tagList(span(class="badge",if(cal()$conflict)"시간표 확인 필요" else cal()$type),span(class="soft",cal()$note)))
-  output$setting <- renderText(paste0("기차 환승  ·  이동 ",input$walk,"분 + 여유 ",input$buffer,"분"))
+  shuttle <- reactive(shuttle_day(day(),req(input$dir)))
+  output$daytag <- renderUI({
+    label <- if(cal()$conflict) "시내버스 시간표 확인 필요" else paste(cal()$type,"시간표 적용")
+    status <- if(nrow(shuttle())) {
+      if(nzchar(attr(shuttle(),"notice"))) "셔틀 기본표" else "셔틀 운행일"
+    } else if(cal()$conflict) "셔틀 확인 필요" else "셔틀 미운행"
+    span(label,span(class="status-sep",`aria-hidden`="true","·"),status)
+  })
+  output$setting <- renderText({
+    w <- c(input$walk,input$buffer)
+    if(length(w)!=2L || any(!is.finite(w)))return("밀양역 환승시간 설정")
+    paste0("밀양역 환승 ",sum(w),"분  ·  이동 ",w[1],"분 + 여유 ",w[2],"분")
+  })
   buses <- reactive(bus_day(day(),req(input$dir),req(input$manual)))
   rail <- reactive({
     refresh()
     invalidateLater(1800000,session)
-    get_trains(day(),req(input$dir),req(input$station),req(input$mode))
+    station_trains(day(),req(input$dir),req(input$station),req(input$mode))
   })
   settings <- reactive({
     w <- c(input$walk,input$buffer)
     validate(need(length(w)==2L && all(is.finite(w) & w==floor(w) & w>=0 & w<=120),"환승시간은 0~120분 사이 정수로 입력하세요."))
-    list(day(),input$dir,input$station,input$basis,input$time,input$walk,input$buffer,input$mode,input$manual,req(input$priority),refresh())
+    req(input$priority)
   })
-  build <- function(station, trains) {
+  plan <- reactive({
     settings()
     # 오늘은 이미 출발한 첫 교통편을 후보에서 제외한다.
     at <- if(day()==today() && input$mode=="service") now() else NULL
-    search_plan(buses(),trains,day(),input$dir,station,input$basis,req(input$time),
+    search_plan(buses(),rail(),day(),input$dir,input$station,input$basis,req(input$time),
                 input$walk,input$buffer,input$mode,at,input$priority)
-  }
-  plan <- reactive(build(input$station,rail()))
+  })
   output$notice <- renderUI({
     p <- plan()
     msg <- c(if(input$mode=="test") "시험 모드 · 가상 열차를 사용합니다. 실제 탑승에 이용하지 마세요.",
@@ -115,57 +125,11 @@ server <- function(input,output,session) {
     tagList(card(p,p$recommended,TRUE,clock),
       if(nrow(p$following)) card(p,p$following,FALSE,clock) else div(class="panel nonext","다음 통학 일정이 없습니다."))
   })
-  identity_key <- reactive(digest::digest(list(settings(),plan()$recommended,plan()$following)))
-  memo <- new.env(parent=emptyenv())
-  chosen <- reactiveVal(NULL)
-  compared <- reactiveVal(NULL)
-  guide_data <- reactive({
-    v <- compared()
-    other <- if(!is.null(v) && identical(v$key,identity_key())) v$data
-    facts_for(plan(),other=other)
-  })
-  observeEvent(input$generate,{
-    p <- plan(); k <- digest::digest(guide_data())
-    if(!nrow(p$recommended) || p$mode=="test") return()
-    if(is.null(memo[[k]])) {
-      withProgress(message="안내문을 검증하고 있습니다",value=.5,{
-        memo[[k]] <- make_guide(guide_data(), model=cfg$gemini_model)
-      })
-    }
-    chosen(list(key=k,answer=memo[[k]]))
-    if(memo[[k]]$source=="R") memo[[k]] <- NULL
-  })
-  output$guidetext <- renderUI({
-    p <- plan()
-    if(!nrow(p$recommended)) return(tags$p("추천할 수 있는 교통편이 없어 안내를 생성하지 않았습니다."))
-    if(p$mode=="test") return(tags$p("시험 모드에서는 외부 AI를 호출하지 않습니다."))
-    ans <- chosen()
-    generated <- !is.null(ans) && identical(ans$key,digest::digest(guide_data()))
-    fallback <- paste(vapply(guide_choices(guide_data()),function(z) z[1],""),collapse=" ")
-    txt <- if(generated) ans$answer$text else fallback
-    label <- if(!generated) "R 계산 안내 · 요청할 때만 AI 호출" else if(ans$answer$source=="Gemini") "Gemini · R 검증 완료" else "AI 사용 불가 · R 계산 안내"
-    tagList(tags$p(txt),span(class="soft",label))
-  })
-  observeEvent(input$both,{
-    s <- setdiff(stations,input$station)
-    other <- get_trains(day(),input$dir,s,input$mode)
-    compared(list(key=identity_key(),data=build(s,other)))
-  })
-  output$comparison <- renderUI({
-    v <- compared()
-    if(is.null(v)||!identical(v$key,identity_key()))return(span(class="soft","같은 조건으로 두 역의 출발·도착 시각을 비교하세요."))
-    tagList(span(class="soft","두 역 비교는 기차와 시내버스 환승편 기준입니다."),
-      lapply(list(plan(),v$data),function(p){
-        x <- best_rail(p)
-        div(class="mini",strong(p$station),if(nrow(x))paste(when(x$departure,p$day),"→",when(x$arrival,p$day),
-                   "·",x$duration_min,"분 ·",won(x$total_fare)) else "조회 가능한 환승 일정 없음")
-      }))
-  })
-  output$timetable_note <- renderText(paste(day(),input$dir,switch(input$table,버스=cal()$type,셔틀="학교 셔틀버스",기차=input$station)))
+  output$timetable_note <- renderText(paste(day(),input$dir,switch(input$table,버스=cal()$type,셔틀="학교 셔틀버스",기차=if(input$station=="전체")"부산역·구포역" else input$station)))
   output$upcoming <- renderUI({
     b <- buses()
     if(input$table=="기차") return(span(class="soft",rail()$stamp))
-    if(input$table=="셔틀")return(shuttle_info(shuttle_day(day(),input$dir),input$dir))
+    if(input$table=="셔틀")return(shuttle_info(shuttle(),input$dir))
     if(!nrow(b)) return("게시된 운행편 없음")
     if(cal()$conflict) return(cal()$note)
     b <- b[which(b$verified),,drop=FALSE]
@@ -179,7 +143,7 @@ server <- function(input,output,session) {
   output$timetable <- renderUI({
     if(input$table=="버스") {
       if(!cal()$conflict) bus_table(buses(),input$dir)
-    } else if(input$table=="셔틀")shuttle_table(shuttle_day(day(),input$dir)) else train_table(rail()$trains,day())
+    } else if(input$table=="셔틀")shuttle_table(shuttle()) else train_table(rail()$trains,day())
   })
   # 캠퍼스 소식(Claude 4c1461): 첫 화면을 보낸 뒤 가져온다. 학교 서버가 느려도 일정 계산이 늦어지지 않는다.
   feed_ready <- reactiveVal(FALSE)

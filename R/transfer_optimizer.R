@@ -84,16 +84,17 @@ plan_transfers <- function(bus, train, direction, basis, target, walk = 5, buffe
 plan_commute <- function(bus, train, station, direction, basis, target, walk = 5, buffer = 5,
                          mode = "service") {
   stopifnot(length(mode) == 1L, mode %in% c("service", "test"),
-            length(station) == 1L, station %in% c("부산역", "구포역"),
+            length(station) == 1L, station %in% c("전체", "부산역", "구포역"),
             length(direction) == 1L, direction %in% c("등교", "하교"),
             all(c("source", "dep_station_name", "arr_station_name") %in% names(train)),
             "direction" %in% names(bus))
   accepted <- if (mode == "test") "test" else c("live", "cache")
   if (any(!train$source %in% accepted)) stop("열차 자료의 출처와 실행 모드가 다릅니다.")
   clean <- function(x) sub("역$", "", trimws(x))
-  from <- if (direction == "등교") clean(station) else "밀양"
-  to <- if (direction == "등교") "밀양" else clean(station)
-  keep <- clean(train$dep_station_name) == from & clean(train$arr_station_name) == to
+  endpoints <- if (station == "전체") c("부산","구포") else clean(station)
+  from <- if (direction == "등교") endpoints else "밀양"
+  to <- if (direction == "등교") "밀양" else endpoints
+  keep <- clean(train$dep_station_name) %in% from & clean(train$arr_station_name) %in% to
   result <- plan_transfers(bus[which(bus$direction == direction), , drop = FALSE],
                            train[which(keep), , drop = FALSE], direction, basis, target, walk, buffer)
   result$mode <- mode

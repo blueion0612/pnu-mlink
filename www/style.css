@@ -9,15 +9,20 @@ h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.055em;margin
 h2{font-size:19px;letter-spacing:-.04em;line-height:1.4;display:flex;gap:8px;align-items:center}
 svg{width:21px;height:21px;vertical-align:middle}#clock{margin-left:auto;font-size:14px;color:#425d81;font-weight:600}
 .wrap{width:min(1130px,93%);margin:auto}.top{background:white;border-bottom:1px solid var(--line)}
-.mast,.logo,.headline,.layout,.rowtitle,.pair,.shiny-options-group,.actions,.ticketTitle,.mini,.up{display:flex;align-items:center}
+.mast,.logo,.headline,.layout,.rowtitle,.pair,.shiny-options-group,.actions,.ticketTitle,.up{display:flex;align-items:center}
 .mast{height:73px;gap:18px}.logo{gap:10px;font:bold 24px Arial;letter-spacing:-1px;color:#0c3279}.logo svg{width:38px;height:38px}
 .tagline{color:var(--sub);font-size:14px;padding-left:17px;border-left:1px solid var(--line)}
 .headline{justify-content:space-between;min-height:139px;padding-top:4px}.panorama{width:41%;align-self:end;margin-bottom:12px}
-.badge,.spare,.ahead,.hint{display:inline-block;border-radius:7px;background:#e6efff;color:#164eb8;font-size:13px;font-weight:700;padding:5px 9px}
-.badge{margin-right:10px;background:white;border:1px solid #ccdbf2}
+.spare,.ahead,.hint{display:inline-block;border-radius:7px;background:#e6efff;color:#164eb8;font-size:13px;font-weight:700;padding:5px 9px}
+#daytag{display:block;color:var(--sub);font-size:14px;line-height:1.6}
+.status-sep{padding:0 8px;color:#7890a9}
+.transfer-help{font-size:13px;line-height:1.6;color:var(--sub);margin-top:10px}
+.transfer-help div{display:grid;grid-template-columns:5.5em 1fr;gap:6px;margin-top:4px}
+.transfer-help strong{color:var(--ink)}
+@media(max-width:570px){#daytag{font-size:13px}.status-sep{padding:0 6px}}
 .layout{align-items:start;gap:22px}.right,.layout>*{min-width:0}.right{flex:1}
 .panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:23px 26px;box-shadow:0 4px 16px #1e456009}
-.formpanel{width:34%;padding:24px}.rowtitle,.ticketTitle,.up,.mini{justify-content:space-between;gap:10px}
+.formpanel{width:34%;padding:24px}.rowtitle,.ticketTitle,.up{justify-content:space-between;gap:10px}
 .formpanel .rowtitle{margin-bottom:17px}
 #reset,#resetwait{font-size:13px;border:0;padding:3px 5px;min-height:30px;color:var(--sub)}
 .shiny-input-container{width:100%;min-width:0;margin-bottom:17px}
@@ -35,7 +40,7 @@ input:not([type=radio]),select{display:block;width:100%;min-width:0;font-size:15
 #go:hover{background:#1243b7}.mode{margin-top:17px}.mode .control-label,#table-label{position:absolute;clip-path:inset(100%)}
 .mode .shiny-input-container{margin:0}.mode .radio-inline span{padding:7px;font-size:13px}
 .primary{border-color:#81aafa;box-shadow:0 6px 24px #185be011}
-.trip+.trip,.guide,.compare,.nonext,.schedule{margin-top:17px}.primary .ticketTitle h2,.guide h2 svg{color:var(--blue)}
+.trip+.trip,.nonext,.schedule{margin-top:17px}.primary .ticketTitle h2{color:var(--blue)}
 .ticketTitle{margin-bottom:14px}.hint{background:#eff5ff}.secondary .hint{background:#f1f4f8;color:#445d77}
 .summary{display:flex;align-items:center;gap:20px;padding-bottom:17px;border-bottom:1px solid var(--line)}
 .summary strong{display:block;font:bold clamp(27px,3vw,38px)/1.2 Arial;letter-spacing:-1.3px}
@@ -48,13 +53,13 @@ input:not([type=radio]),select{display:block;width:100%;min-width:0;font-size:15
 .disc,.dot{display:grid;place-items:center;height:42px;width:42px;border-radius:50%;background:#e7efff;color:var(--blue)}
 .teal .disc{color:var(--teal);background:#def7f1}.dot{width:12px;height:12px;border:3px solid #91aacf;background:white;margin-left:15px}
 .legtime{text-align:right}.legtime strong{font-size:17px}.leg strong{letter-spacing:-.02em}
-.soft,.sub,.fine,footer,.mini,.nonext,#timetable_note,.up span{font-size:13px;color:var(--sub)}.sub{display:block;margin-top:2px}
+.soft,.sub,.fine,footer,.nonext,#timetable_note,.up span{font-size:13px;color:var(--sub)}.sub{display:block;margin-top:2px}
 .junction{padding:6px 0;font-size:14px}.spare{color:#006c5d;background:#e3f7f2}.tight{color:#8f4a00;background:#fff1d7}
 .fine{padding:5px 0}.actions{gap:10px;margin-top:13px}.actions>*{text-align:center;flex:1;font-size:14px;font-weight:700}
 .actions a{background:#edf4ff;border-color:#edf4ff}.actions button{color:var(--sub)}.copy svg{width:17px;margin-right:5px}
 .alert{margin-bottom:12px;padding:12px 16px;background:#fff4df;color:#824700;border-radius:12px;font-size:14px}
 .empty{text-align:center;padding:50px 14px}.empty h2{justify-content:center;margin:15px 0}.empty a{display:block;margin-top:18px}
-.guide p,.compare .mini,.compare .soft{display:block;margin:12px 0 5px}.rowtitle button{font-size:13px}.guide p{line-height:1.8}
+.rowtitle button{font-size:13px}
 #table{max-width:270px;margin:12px 0}.up{padding:10px 0;flex-wrap:wrap}
 .scroller{overflow:auto;max-height:440px;border:1px solid var(--line);border-radius:12px;margin-top:10px}
 table{width:100%;text-align:left;white-space:nowrap;border-spacing:0;font-size:14px}td,th{padding:12px;border-bottom:1px solid #e8eff8}th{background:#f4f7fc;position:sticky;top:0}
@@ -66,7 +71,7 @@ td:nth-child(2){font-weight:700}tr:hover{background:#f3f8ff}footer{padding:24px 
 .summary{gap:13px;flex-wrap:wrap}.ahead{margin-left:0;font-size:11px}.connector{min-width:72px}.leg,.junction{grid-template-columns:32px 1fr auto;gap:7px;font-size:13px}
 .disc{width:32px;height:32px}.route:before{left:15px}.dot{margin-left:10px}.legtime strong{font-size:13px}.sub,.fine,.spare,.hint,.soft{font-size:12px}.actions button,.actions a{font-size:12px;padding:11px 3px}.actions{gap:6px}.copy svg{display:none}.up{font-size:14px}
 h2{font-size:17px}.rowtitle button{padding:7px;font-size:12px}.pair{gap:9px}.radio-inline span{font-size:13px}
-.guide p{font-size:14px}.shiny-input-container select,input:not([type=radio]){font-size:16px;padding:10px 7px}.mini{flex-wrap:wrap}}
+.shiny-input-container select,input:not([type=radio]){font-size:16px;padding:10px 7px}}
 
 .compare-note{font-size:14px;line-height:1.65;color:#364f72;margin:0 0 15px;padding:11px 15px;background:#e7effd;border-radius:12px}
 .compare-note strong{color:#154fbd;margin-right:6px}.service-note{margin-top:3px;font-weight:600}
