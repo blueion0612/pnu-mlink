@@ -44,8 +44,8 @@ shuttle_card <- function(p,x,first,clock){
       div(class="stops",div(span("승차"),strong(a$stops[1])),div(span("하차"),strong(a$stops[2])))),
     div(class="fine",if(p$basis=="출발") paste0("희망 시각부터 ",mins(x$departure,p$target),"분 대기 · "),
         "잔여석은 예약 사이트에서 확인하세요."),
-    focus_for(p,x),
-    div(class="actions",reservation()))
+    div(class="actions",reservation()),
+    focus_for(p,x))
 }
 card <- function(p,x,first,clock=Sys.time()){
   if(direct_trip(x))return(shuttle_card(p,x,first,clock))
@@ -56,15 +56,18 @@ card <- function(p,x,first,clock=Sys.time()){
   train <- div(class="leg blue",span(class="disc",ico("train")),
     div(strong(a$train),span(class="sub",paste(if(a$inc) a$station else "밀양역","→",if(a$inc) "밀양역" else a$station," · ",a$fare))),
     div(class="legtime",strong(paste(tm(t$dep),"–",tm(t$arr))),span(class="sub",paste0(mins(t$arr,t$dep),"분"))))
+  # 카드에는 운행 정보만 크게 둔다. 버스 줄에는 도로 구분만 남기고, 하교의 '밀양역발 기준'은 환승 줄과 아래 안내에 한 번씩만 쓴다.
   road <- value_or(b$road_type,"")
   bus <- div(class="leg teal",span(class="disc",ico("bus")),
     div(strong(paste(if(a$inc) "학교행" else "밀양역행",a$label)),
-        span(class="sub",paste(c(if(a$inc) "종점 표기" else "기점·연계 표기",if(nzchar(road)) road),collapse=" · "))),
+        if(nzchar(road)) span(class="sub",road)),
     div(class="legtime",strong(paste(tm(b$dep),"–",tm(a$ref))),
-      span(class="sub",paste0(if(a$inc) "" else "밀양역발 기준 ",mins(a$ref,b$dep),"분"))))
+      span(class="sub",paste0(mins(a$ref,b$dep),"분"))))
+  # 환승 시간과 탑승 가능 시각은 보조 설명이다. 밀양역 시각만 굵게 두고 나머지는 작은 회색 글씨로 쓴다.
   transfer <- div(class="junction",span(class="dot"),
-      div(strong(paste0("밀양역 ",if(a$inc)"도착 " else "출발 기준 ",tm(x$transfer_ref)," · 환승 ",x$wait_min,"분")),
-        span(class="sub",paste0("이동 ",p$walk,"분 + 여유 ",p$buffer,"분 · ",tm(x$earliest),"부터 탑승 가능"))),
+      div(strong(paste0("밀양역 ",if(a$inc)"도착 " else "출발 기준 ",tm(x$transfer_ref))),
+        span(class="wait",paste0("환승 ",x$wait_min,"분")),
+        span(class="transfer-note",paste0("이동 ",p$walk,"분 + 여유 ",p$buffer,"분 · ",tm(x$earliest),"부터 탑승 가능"))),
       span(class=if(x$spare_min>=5)"spare" else "spare tight",paste0("추가 ",x$spare_min,"분")))
   copy <- paste(local_date(t$dep),a$train,if(a$inc) a$station else "밀양역",tm(t$dep),"→",if(a$inc) "밀양역" else a$station,tm(t$arr))
   div(class=paste("panel trip",if(first)"primary" else "secondary"),
@@ -75,11 +78,11 @@ card <- function(p,x,first,clock=Sys.time()){
     div(class="route",if(a$inc)train else bus,transfer,if(a$inc)bus else train),
     div(class="fareline",strong(if(is.finite(x$total_fare))paste("합계",won(x$total_fare)) else "총액 미확인"),
       span(class="soft",paste0("환승 1회 · 시내버스 성인 카드 ",if(is.finite(p$city_fare))won(p$city_fare) else "미확인"))),
-    div(class="fine", if(a$inc) "캠퍼스 정류장 기준 · 강의실 이동시간 별도" else "버스 시각은 밀양역발 기준 · 실제 역 도착 시각 미제공"),
-    focus_for(p,x),
+    if(!a$inc) div(class="fine","버스 시각은 밀양역발 기준 · 실제 역 도착 시각 미제공"),
     if(p$mode=="service")div(class="actions",
       tags$button(type="button",class="copy",`data-copy`=copy,ico("copy"),"열차 정보 복사"),
-      tags$a(href="https://www.korail.com/",target="_blank",rel="noopener","코레일 예매 바로가기 ↗")))
+      tags$a(href="https://www.korail.com/",target="_blank",rel="noopener","코레일 예매 바로가기 ↗")),
+    focus_for(p,x))
 }
 grid_table <- function(dat) {
   if(!nrow(dat))return(tags$p("표시할 운행편이 없습니다."))
@@ -90,8 +93,11 @@ bus_table <- function(b,dir){
   if(!nrow(b))return("표시할 버스 없음")
   inc <- dir=="등교"
   d <- data.frame(연번=b$serial,출발=hm(b$dep),시각=if(inc) hm(b$arr) else hm(b$station_dep),
-    표기=bus_name(b),도로=value_or(b$road_type,""),소요=ifelse(b$verified,paste0(b$travel_minutes,"분"),"—"),구분=b$status,check.names=FALSE)
+    표기=bus_name(b),도로=value_or(b$road_type,""),소요=ifelse(b$verified,paste0(b$travel_minutes,"분"),"—"),check.names=FALSE)
   names(d)[3:4] <- if(inc)c("부산대 도착","종점") else c("밀양역발","기점 · 연계")
+  # '게시 시각' 같은 자료 구분(status)은 화면에 싣지 않는다. 데이터와 계산에는 그대로 남는다.
+  # 검증되지 않은 편이 생기면 그 편만 표시해 추천에서 빠진 이유를 알 수 있게 한다.
+  if(any(!b$verified)) d$확인 <- ifelse(b$verified,"","미확인 · 추천 제외")
   grid_table(d)
 }
 train_table <- function(t,day){
