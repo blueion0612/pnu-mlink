@@ -15,7 +15,7 @@
    }
  })
  Shiny.addCustomMessageHandler('setDay',v=>{get('day').value=v;sendDay()})
- Shiny.addCustomMessageHandler('focusResult',flag=>{if(flag&&innerWidth<850)get('results').scrollIntoView({behavior:'smooth'})})
+ Shiny.addCustomMessageHandler('focusResult',flag=>{if(flag&&innerWidth<850)get('notice').scrollIntoView({behavior:'smooth'})})
  document.addEventListener('click',async e=>{
    const btn=e.target.closest('[data-copy]')
    if(!btn)return

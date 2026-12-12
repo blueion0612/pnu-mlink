@@ -8,7 +8,44 @@ ico <- function(name){
   HTML(paste0('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">',paths[[name]],'</svg>'))
 }
 segment <- function(id,label,choices,selected=unname(choices[1])) radioButtons(id,label,choices,selected,inline=TRUE)
-card <- function(p,x,first){
+reservation <- function() tags$a(href=commute$booking,target="_blank",rel="noopener noreferrer","셔틀버스 예약 바로가기 ↗")
+shuttle_info <- function(s,dir){
+  tagList(div(class="up",strong(paste(shuttle_stops(dir),collapse=" → ")),reservation()),
+    span(class="soft",attr(s,"notice"),if(nrow(s)) " 편도 약 70분 · 환승 0회 · 잔여석은 예약 사이트에서 확인하세요."))
+}
+shuttle_table <- function(s){
+  if(!nrow(s))return(NULL)
+  grid_table(data.frame(출발=hm(s$dep),도착예정=hm(s$arr),편도=won(commute$fare),환승="0회"))
+}
+countdown <- function(dep,clock){
+  left <- ceiling(mins(dep,clock))
+  if(left<0)return("출발 시각 경과")
+  if(left==0)return("지금 출발")
+  paste0("출발까지 ",if(left>=1440)paste0(left%/%1440,"일 "),
+    if(left%%1440>=60)paste0((left%%1440)%/%60,"시간 "),left%%60,"분")
+}
+shuttle_card <- function(p,x,first,clock){
+  a <- legs(p,x)
+  ends <- if(a$inc)c("부산캠퍼스","밀양캠퍼스") else c("밀양캠퍼스","부산캠퍼스")
+  tm <- function(t)when(t,p$day)
+  div(class=paste("panel trip shuttle",if(first)"primary" else "secondary"),
+    div(class="ticketTitle",h2(if(first)"추천 통학 일정" else "다음 통학 일정"),
+        span(class="hint",if(first)p$hint else p$note)),
+    div(class="summary",div(strong(tm(x$departure)),span(ends[1])),
+      span(class="connector",paste0("약 ",x$duration_min,"분"),tags$i()),
+      div(strong(tm(x$arrival)),span(paste(ends[2],"도착 예정"))),
+      if(p$basis=="도착")span(class="ahead",if(a$left==0)"희망 시각 도착" else paste0("희망 도착까지 ",a$left,"분"))),
+    div(class="direct-detail",
+      div(class="leg teal",span(class="disc",ico("bus")),
+          div(strong("학교 셔틀버스"),span(class="sub","직행 · 환승 0회")),
+          div(class="legtime",strong(paste("편도",a$fare)),span(class="sub",countdown(x$departure,clock)))),
+      div(class="stops",div(span("승차"),strong(a$stops[1])),div(span("하차"),strong(a$stops[2])))),
+    div(class="fine",if(p$basis=="출발") paste0("희망 시각부터 ",mins(x$departure,p$target),"분 대기 · "),
+        "잔여석은 예약 사이트에서 확인하세요."),
+    div(class="actions",reservation()))
+}
+card <- function(p,x,first,clock=Sys.time()){
+  if(direct_trip(x))return(shuttle_card(p,x,first,clock))
   a <- legs(p,x); b <- a$b; t <- a$t
   tm <- function(z) when(z,p$day)
   dep <- if(a$inc) p$station else "밀양캠퍼스"
@@ -29,10 +66,12 @@ card <- function(p,x,first){
   copy <- paste(local_date(t$dep),a$train,if(a$inc) p$station else "밀양역",tm(t$dep),"→",if(a$inc) "밀양역" else p$station,tm(t$arr))
   div(class=paste("panel trip",if(first)"primary" else "secondary"),
     div(class="ticketTitle",h2(if(first)"추천 통학 일정" else "다음 통학 일정"),
-      span(class="hint",if(first) if(p$basis=="도착")"가장 늦게 출발" else "가장 빠른 도착" else p$note)),
+      span(class="hint",if(first)p$hint else p$note)),
     div(class="summary",div(strong(tm(x$departure)),span(dep)),span(class="connector",paste0("총 ",x$duration_min,"분"),tags$i()),div(strong(tm(x$arrival)),span(end)),
       if(p$basis=="도착") span(class="ahead",paste0("희망 도착까지 ",a$left,"분"))),
     div(class="route",if(a$inc)train else bus,transfer,if(a$inc)bus else train),
+    div(class="fareline",strong(if(is.finite(x$total_fare))paste("합계",won(x$total_fare)) else "총액 미확인"),
+      span(class="soft",paste0("환승 1회 · 시내버스 성인 카드 ",if(is.finite(p$city_fare))won(p$city_fare) else "미확인"))),
     div(class="fine", if(a$inc) "캠퍼스 정류장 기준 · 강의실 이동시간 별도" else "버스 시각은 밀양역발 기준 · 실제 역 도착 시각 미제공"),
     if(p$mode=="service")div(class="actions",
       tags$button(type="button",class="copy",`data-copy`=copy,ico("copy"),"열차 정보 복사"),

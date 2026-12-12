@@ -118,7 +118,9 @@ get_trains <- function(day,direction,station,mode="service",force=FALSE) {
     list(trains=tr,status=res$status,stamp=msg)
   },error=function(e) unavailable("열차 자료 검증 실패 · 다시 시도하세요."))
 }
-search_plan <- function(buses,rail,day,direction,station,basis,time,walk,buffer,mode="service",now=NULL) {
+source("R/shuttle.R",local=TRUE,encoding="UTF-8")
+search_plan <- function(buses,rail,day,direction,station,basis,time,walk,buffer,mode="service",now=NULL,
+                        priority=priorities[1],city_fare=commute$city_card) {
   stopifnot(time %in% slots)
   target <- at_day(day,time)
   tr <- rail$trains
@@ -129,10 +131,12 @@ search_plan <- function(buses,rail,day,direction,station,basis,time,walk,buffer,
   p <- plan_commute(buses,tr,station,direction,basis,target,walk,buffer,mode)
   p$day <- day; p$direction <- direction; p$station <- station; p$basis <- basis
   p$target <- target; p$walk <- walk; p$buffer <- buffer; p$bus <- buses; p$rail <- rail
-  p
+  integrate_trips(p,priority,now,city_fare)
 }
 legs <- function(p,x=p$recommended) {
   if(!nrow(x)) return(NULL)
+  if(direct_trip(x)) return(list(x=x,inc=p$direction=="등교",label="학교 셔틀버스",
+      stops=shuttle_stops(p$direction),left=mins(p$target,x$arrival),fare=won(x$total_fare)))
   b <- p$bus[match(x$bus_id,p$bus$id),]
   t <- p$rail$trains[match(x$train_id,p$rail$trains$id),]
   inc <- p$direction=="등교"
@@ -141,20 +145,21 @@ legs <- function(p,x=p$recommended) {
        left=mins(p$target,x$arrival),train=paste(t$train_grade,t$train_no))
 }
 facts_for <- function(p,x=p$recommended,other=NULL) {
-  a <- legs(p,x)
-  if(is.null(a)) return(NULL)
-  alternative <- function(tab,d) {
-    if(!nrow(tab)) return(NULL)
-    list(dep=when(tab$departure,d),arr=when(tab$arrival,d),spare=tab$spare_min)
+  if(!nrow(x))return(NULL)
+  describe <- function(plan,z) {
+    a <- legs(plan,z)
+    if(is.null(a)) return(NULL)
+    stops <- if(direct_trip(z)) a$stops else if(a$inc) c(plan$station,"밀양캠퍼스 정류장") else c("밀양캠퍼스 정류장",plan$station)
+    base <- list(kind=z$kind,dep=when(z$departure,plan$day),arr=when(z$arrival,plan$day),
+      from=stops[1],to=stops[2],fare=won(z$total_fare),changes=z$transfers,duration=z$duration_min)
+    if(direct_trip(z))return(base)
+    c(base,list(train=a$train,train_dep=when(a$t$dep,plan$day),bus=hm(a$b$dep),
+      station_ref=hm(z$transfer_ref),interval=z$wait_min,spare=z$spare_min))
   }
-  compare <- if(!is.null(other) && identical(other$mode,p$mode) && nrow(other$recommended)) {
-    c(list(station=other$station),alternative(other$recommended,other$day))
-  }
-  list(mode=p$mode,direction=p$direction,station=p$station,dep=when(a$t$dep,p$day),
-       no=a$t$train_no,grade=a$t$train_grade,station_arr=hm(x$transfer_ref),bus=hm(a$b$dep),
-       arr=when(x$arrival,p$day),spare=x$spare_min,ref=a$b$trip_id,
-       interval=x$wait_min,walk=p$walk,buffer=p$buffer,
-       target=if(p$basis=="도착") hm(p$target) else NULL,
-       following=alternative(p$following,p$day),kind=p$note,compare=compare,
-       last=!any(p$candidates$train_dep>x$train_dep))
+  list(mode=p$mode,direction=p$direction,station=p$station,priority=p$priority,
+       target=hm(p$target),basis=p$basis,reason=p$hint,
+       first=describe(p,x),following=describe(p,p$following),
+       rail=any(p$choices$kind=="rail"),shuttle=any(p$choices$kind=="shuttle"),
+       last_rail=x$kind=="rail" && !any(p$choices$train_dep>x$train_dep,na.rm=TRUE),
+       other=if(!is.null(other) && identical(other$mode,p$mode))describe(other,best_rail(other)))
 }

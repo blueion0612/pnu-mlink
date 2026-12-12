@@ -1,0 +1,14 @@
+{
+  "minutes": 70,
+  "fare": 4000,
+  "busan": "부산캠퍼스 인문관 앞",
+  "miryang": "밀양캠퍼스 학생회관 뒤편",
+  "booking": "https://pusan.unibus.kr/#!/bus-reserve",
+  "notice": "https://ite.pusan.ac.kr/bbs/ite/1784/1454880/artclView.do",
+  "notice_start": "2026-09-01",
+  "notice_end": "2026-12-21",
+  "city_card": 1450,
+  "city_fare_source": "https://www.ktdb.go.kr/DATA/pblcte/20250805091406098.pdf#page=356",
+  "city_fare_check": "https://makka.co.kr/fare",
+  "checked": "2026-12-12"
+}

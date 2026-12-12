@@ -45,7 +45,41 @@ primary_choices <- function(f) {
   )
 }
 
+integrated_choices <- function(f) {
+  stopifnot(f$mode=="service",f$direction %in% c("등교","하교"))
+  x <- f$first
+  describe <- function(z) {
+    if(z$kind=="shuttle") sprintf("학교 셔틀버스는 %s에서 %s에 출발해 %s에 %s 도착 예정입니다.",z$from,z$dep,z$to,z$arr)
+    else sprintf("%s에서 %s에 출발해 %s에 %s 도착 예정입니다. 이용 열차는 %s입니다.",z$from,z$dep,z$to,z$arr,z$train)
+  }
+  reason <- sprintf("%s %s 기준으로",f$target,f$basis)
+  first <- describe(x)
+  opt <- list(route=c(paste(reason,first),paste0("희망 ",f$basis," 시각은 ",f$target,"입니다. ",first)))
+  if(x$kind=="shuttle") {
+    opt$detail <- c(sprintf("환승 없이 약 %s분 걸리며 편도 %s입니다.",x$duration,x$fare),
+                    sprintf("약 %s분 걸리는 직행편으로 요금은 %s입니다.",x$duration,x$fare))
+  } else {
+    ref <- if(f$direction=="등교") paste0("밀양역 ",x$station_ref," 도착 후 ",x$bus," 버스") else
+      paste0("밀양역발 ",x$station_ref," 기준으로 ",x$train_dep," 열차")
+    opt$detail <- c(sprintf("%s로 환승합니다. 환승 간격은 %g분이고 추가 여유는 %g분입니다.",ref,x$interval,x$spare),
+                    sprintf("%s를 이용합니다. 환승 간격 %g분 중 설정 외 여유는 %g분입니다.",ref,x$interval,x$spare))
+  }
+  if(!is.null(f$following)) {
+    second <- describe(f$following)
+    opt$alternative <- c(paste("다음 순위도 확인하세요.",second),paste("다음 통학 일정입니다.",second))
+  }
+  if(f$shuttle && f$rail) {
+    opt$tradeoff <- c(sprintf("셔틀은 환승이 없고 기차는 %s을 이용할 수 있습니다. 각 승하차 장소까지의 이동을 따로 고려하세요.",f$station),
+      sprintf("부산캠퍼스 셔틀은 직행이고 %s 이용 시 밀양역에서 갈아탑니다. 두 편의 승하차 장소가 다릅니다.",f$station))
+  } else if(f$rail) opt$tradeoff <- c("이 조건에는 셔틀이 없어 밀양역 환승이 필요합니다.","조건에 맞는 셔틀이 없습니다. 밀양역 환승 시간을 확인하세요.")
+  if(f$shuttle) opt$seat <- c("셔틀 잔여석은 예약 사이트에서 확인하세요.","셔틀을 타기 전 예약 사이트에서 좌석을 확인하세요.")
+  if(isTRUE(f$last_rail)) opt$last <- c("이 조건에 맞는 더 늦은 열차는 없습니다.","조회한 열차 중 조건에 맞는 마지막 편입니다.")
+  if(!is.null(f$other)) opt$compare <- c(paste("다른 역의 환승 일정입니다.",describe(f$other)),paste("다른 역을 이용할 수도 있습니다.",describe(f$other)))
+  opt
+}
+
 guide_choices <- function(f) {
+  if(!is.null(f$first))return(integrated_choices(f))
   opt <- primary_choices(f)
   if (!is.null(f$interval)) opt$interval <- c(
     sprintf("환승 간격 %g분에 이동 %g분과 여유 %g분을 반영했습니다.",f$interval,f$walk,f$buffer),
