@@ -111,7 +111,7 @@ get_trains <- function(day,direction,station,mode="service",force=FALSE) {
              ttl_hours=if(force) 0 else cfg$cache_hours,retries=1L,fetch=function(url)tago_http_get(url,timeout=8))
     tr <- res$trains
     assert_train_source(tr)
-    if(res$status=="error") return(unavailable(if(nzchar(tago_key())) "열차 조회 실패 · 다시 시도하세요." else "TAGO 키 없음 · 시험 모드로 전환할 수 있습니다."))
+    if(res$status=="error") return(unavailable(if(nzchar(tago_key())) "열차 조회 실패 · 다시 시도하세요." else "TAGO 키 없음 · 열차를 조회할 수 없습니다."))
     msg <- if(res$status=="partial") "일부 운행일 조회 실패" else if(res$status=="stale_cache") "오래된 저장본" else
       if(any(tr$source=="live")) "TAGO 조회" else "TAGO 저장본"
     if(!nrow(tr)) msg <- "해당 날짜 열차 없음 · 조회 가능 기간을 확인하세요."

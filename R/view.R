@@ -13,7 +13,7 @@ focus_for <- function(p,x) if(p$mode=="service") tryCatch(focus_button(focus_pay
 reservation <- function() tags$a(href=commute$booking,target="_blank",rel="noopener noreferrer","셔틀버스 예약 바로가기 ↗")
 shuttle_info <- function(s,dir){
   tagList(div(class="up",strong(paste(shuttle_stops(dir),collapse=" → ")),reservation()),
-    span(class="soft",attr(s,"notice"),if(nrow(s)) " 편도 약 70분 · 환승 0회 · 잔여석은 예약 사이트에서 확인하세요."))
+    span(class="soft",attr(s,"notice"),if(nrow(s)) " 편도 약 70분"))
 }
 shuttle_table <- function(s){
   if(!nrow(s))return(NULL)
@@ -39,11 +39,9 @@ shuttle_card <- function(p,x,first,clock){
       if(p$basis=="도착")span(class="ahead",if(a$left==0)"희망 시각 도착" else paste0("희망 도착까지 ",a$left,"분"))),
     div(class="direct-detail",
       div(class="leg teal",span(class="disc",ico("bus")),
-          div(strong("학교 셔틀버스"),span(class="sub","직행 · 환승 0회")),
+          strong("학교 셔틀버스"),
           div(class="legtime",strong(paste("편도",a$fare)),span(class="sub",countdown(x$departure,clock)))),
       div(class="stops",div(span("승차"),strong(a$stops[1])),div(span("하차"),strong(a$stops[2])))),
-    div(class="fine",if(p$basis=="출발") paste0("희망 시각부터 ",mins(x$departure,p$target),"분 대기 · "),
-        "잔여석은 예약 사이트에서 확인하세요."),
     div(class="actions",reservation()),
     focus_for(p,x))
 }
@@ -56,14 +54,14 @@ card <- function(p,x,first,clock=Sys.time()){
   train <- div(class="leg blue",span(class="disc",ico("train")),
     div(strong(a$train),span(class="sub",paste(if(a$inc) a$station else "밀양역","→",if(a$inc) "밀양역" else a$station," · ",a$fare))),
     div(class="legtime",strong(paste(tm(t$dep),"–",tm(t$arr))),span(class="sub",paste0(mins(t$arr,t$dep),"분"))))
-  # 카드에는 운행 정보만 크게 둔다. 버스 줄에는 도로 구분만 남기고, 하교의 '밀양역발 기준'은 환승 줄과 아래 안내에 한 번씩만 쓴다.
+  # 도로가 비어 있는 경우 보조 줄도 생략한다.
   road <- value_or(b$road_type,"")
   bus <- div(class="leg teal",span(class="disc",ico("bus")),
     div(strong(paste(if(a$inc) "학교행" else "밀양역행",a$label)),
         if(nzchar(road)) span(class="sub",road)),
     div(class="legtime",strong(paste(tm(b$dep),"–",tm(a$ref))),
       span(class="sub",paste0(mins(a$ref,b$dep),"분"))))
-  # 환승 시간과 탑승 가능 시각은 보조 설명이다. 밀양역 시각만 굵게 두고 나머지는 작은 회색 글씨로 쓴다.
+  # 두 카드에 같은 환승 강조와 보조 설명을 적용한다.
   transfer <- div(class="junction",span(class="dot"),
       div(strong(paste0("밀양역 ",if(a$inc)"도착 " else "출발 기준 ",tm(x$transfer_ref))),
         span(class="wait",paste0("환승 ",x$wait_min,"분")),
@@ -78,7 +76,6 @@ card <- function(p,x,first,clock=Sys.time()){
     div(class="route",if(a$inc)train else bus,transfer,if(a$inc)bus else train),
     div(class="fareline",strong(if(is.finite(x$total_fare))paste("합계",won(x$total_fare)) else "총액 미확인"),
       span(class="soft",paste0("환승 1회 · 시내버스 성인 카드 ",if(is.finite(p$city_fare))won(p$city_fare) else "미확인"))),
-    if(!a$inc) div(class="fine","버스 시각은 밀양역발 기준 · 실제 역 도착 시각 미제공"),
     if(p$mode=="service")div(class="actions",
       tags$button(type="button",class="copy",`data-copy`=copy,ico("copy"),"열차 정보 복사"),
       tags$a(href="https://www.korail.com/",target="_blank",rel="noopener","코레일 예매 바로가기 ↗")),
